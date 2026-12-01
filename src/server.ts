@@ -18,6 +18,9 @@ export const app = new Skybridge({
           destructiveHint: false,
           openWorldHint: false,
         },
+        view: {
+          component: "hello",
+        },
       },
       async ({ name }) => {
         return {
