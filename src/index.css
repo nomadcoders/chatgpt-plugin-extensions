@@ -1,2 +1,57 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--muted-foreground);
+  --color-primary: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+}
+
+:root, .notes-theme {
+  --background: #faf9f6;
+  --foreground: #24282c;
+  --card: #fefdfb;
+  --muted: #eeede8;
+  --muted-foreground: #60666b;
+  --border: #dedfda;
+  --accent: #dcece7;
+  --accent-foreground: #164e43;
+}
+
+.notes-theme.dark {
+  --background: #1c1f22;
+  --foreground: #eef0ee;
+  --card: #23272a;
+  --muted: #2b3034;
+  --muted-foreground: #a9b2b6;
+  --border: #383f43;
+  --accent: #254a40;
+  --accent-foreground: #d2f1e4;
+  color-scheme: dark;
+}
+
+.notes-theme {
+  scrollbar-color: var(--muted-foreground) var(--background);
+  scrollbar-width: thin;
+}
+
+.notes-theme ::selection {
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
+
+@layer base {
+  body { margin: 0; background: transparent; }
+  * { border-color: var(--border); }
+}
