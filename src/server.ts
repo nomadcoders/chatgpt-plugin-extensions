@@ -61,6 +61,43 @@ export const app = new Skybridge({
     server
       .registerTool(
         {
+          name: "browse_notes",
+          title: "My Notes GPT",
+          icons: [
+            {
+              src: "https://gordon-historical-chairs-tba.trycloudflare.com/assets/icon.svg",
+              mimeType: "image/svg+xml",
+            },
+          ],
+          description: "Open the NotesGPT notebook to browse notes.",
+          inputSchema: {},
+          annotations: {
+            readOnlyHint: true,
+            destructiveHint: false,
+            openWorldHint: false,
+          },
+          openai: { entrypoints: [{ type: "global" }] },
+          view: {
+            component: "notes-app",
+            description:
+              "A notebook displaying note titles. Do not repeat the displayed notes in your response.",
+          },
+        },
+        async () => {
+          const summaries = [...notes.values()].map(({ id, title }) => ({
+            id,
+            title,
+          }));
+          return {
+            content: [
+              { type: "text", text: `Found ${summaries.length} notes.` },
+            ],
+            structuredContent: { notes: summaries },
+          };
+        },
+      )
+      .registerTool(
+        {
           name: "create_note",
           description:
             "Create a note with a title and content. Returns the created note and its ID.",
