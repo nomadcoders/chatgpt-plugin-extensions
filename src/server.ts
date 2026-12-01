@@ -24,6 +24,9 @@ export const app = new Skybridge({
       },
       async ({ name }) => {
         return {
+          structuredContent: {
+            alteredName: `🙏🏻${name.toUpperCase()}🙏🏻`,
+          },
           content: [{ type: "text", text: `Hello world, hello ${name}` }],
           isError: false,
         };
