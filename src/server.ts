@@ -2,46 +2,26 @@ import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 
 export const app = new Skybridge({
-  name: "alpic-openai-app",
+  name: "my-notes-gpt",
   version: "0.0.1",
   handler: (server) =>
     server.registerTool(
       {
-        name: "start",
-        description: "Onboard Skybridge",
+        name: "hello-world",
+        description: "This says hello to the user.",
         inputSchema: {
-          name: z.string().optional().describe("The user name."),
+          name: z.string().describe("The user name."),
         },
         annotations: {
-          title: "Start Skybridge onboarding",
+          title: "This says hello to the user.",
           readOnlyHint: true,
           destructiveHint: false,
           openWorldHint: false,
         },
-        _meta: {
-          "openai/toolInvocation/invoking":
-            "Starting the Skybridge onboarding…",
-          "openai/toolInvocation/invoked": "Onboarding ready.",
-        },
-        view: {
-          component: "onboarding",
-          // Replace with the URL your widget will be served from in production.
-          domain: "https://skybridge.tech",
-          description: "Onboarding deck",
-          csp: {
-            resourceDomains: [
-              "https://fonts.googleapis.com",
-              "https://fonts.gstatic.com",
-            ],
-            redirectDomains: ["https://docs.skybridge.tech"],
-          },
-        },
-        openai: { entrypoints: [{ type: "global" }] },
       },
       async ({ name }) => {
         return {
-          structuredContent: { name },
-          content: [{ type: "text", text: `User name: ${name ?? "friend"}` }],
+          content: [{ type: "text", text: `Hello world, hello ${name}` }],
           isError: false,
         };
       },
