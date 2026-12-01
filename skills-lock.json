@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "skills": {
+    "chatgpt-app-builder": {
+      "source": "alpic-ai/skybridge",
+      "commit": "72b1a4da0cb60966138c83473a7fa227fc789cb5",
+      "sourceType": "github",
+      "skillPath": "skills/chatgpt-app-builder/SKILL.md",
+      "computedHash": "c3201cd06845f48e679a4dc5abe89e35ee137f00f6d0dc2256a5e01e9cd4f4e1",
+      "installMode": "copy"
+    }
+  }
+}
