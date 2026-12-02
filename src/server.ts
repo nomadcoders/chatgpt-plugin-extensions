@@ -122,7 +122,7 @@ export const app = new Skybridge({
             destructiveHint: false,
             openWorldHint: false,
           },
-          openai: { entrypoints: [{ type: "global" }] },
+          openai: { entrypoints: [{ type: "global" }, { type: "thread" }] },
           view: {
             component: "notes-app",
             description:
