@@ -1,4 +1,4 @@
-import { ResourceTemplate, Skybridge } from "skybridge/server";
+import { requestFormInput, ResourceTemplate, Skybridge } from "skybridge/server";
 import { z } from "zod";
 
 type Note = {
@@ -147,6 +147,49 @@ export const app = new Skybridge({
               },
             ],
             structuredContent: { notes: summaries },
+          };
+        },
+      )
+      .registerTool(
+        {
+          name: "create_note_with_form",
+          description:
+            "Create a note using a native ChatGPT form. Use when the user asks to fill out a form to create a note. Wait for submission before saving.",
+          inputSchema: {},
+          annotations: {
+            readOnlyHint: false,
+            destructiveHint: false,
+            openWorldHint: false,
+          },
+        },
+        async (_args, extra) => {
+          const form = requestFormInput(extra, {
+            key: "new-note",
+            message: "Create a note in NotesGPT",
+            requestedSchema: {
+              type: "object",
+              properties: {
+                title: { type: "string", title: "Title", minLength: 1, maxLength: 120 },
+                content: { type: "string", title: "Content" },
+              },
+              required: ["title", "content"],
+            },
+          });
+
+          // First call: ask ChatGPT to show the form. It calls again with the answer.
+          if ("resultType" in form && form.resultType === "input_required") return form;
+
+          if (form.action !== "accept") {
+            return { content: [{ type: "text", text: "Canceled. No note was created." }] };
+          }
+
+          const { title, content } = z
+            .object({ title: z.string().trim().min(1), content: z.string() })
+            .parse(form.content);
+          const note = createNote(title, content);
+          return {
+            content: [{ type: "text", text: `Created note "${note.title}". ${noteLinks(note.id)}` }],
+            structuredContent: { note },
           };
         },
       )
