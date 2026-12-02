@@ -1,3 +1,5 @@
+import type {} from "webmcp-types";
+import { z } from "zod";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router";
 import { useModelContext, useSendFollowUpMessage } from "skybridge/web";
@@ -6,6 +8,11 @@ import { Input } from "@/components/ui/input.js";
 import { Textarea } from "@/components/ui/textarea.js";
 
 type Note = { id: string; title: string; content: string };
+
+const draftChanges = z.object({
+  title: z.string().optional(),
+  content: z.string().optional(),
+});
 
 export default function NoteForm({ note }: { note?: Note }) {
   const [title, setTitle] = useState(note?.title ?? "");
@@ -36,6 +43,31 @@ export default function NoteForm({ note }: { note?: Note }) {
       update({ structuredContent: {}, content: [] });
     };
   }, [supported, update]);
+
+  // Let ChatGPT fill the form while it is open. Saving stays a separate click.
+  useEffect(() => {
+    if (!document.modelContext || isSaving) return;
+    const controller = new AbortController();
+
+    document.modelContext.registerTool(
+      {
+        name: "update_draft",
+        description:
+          "Fill the title and/or content of the unsaved NotesGPT draft. Omitted fields stay unchanged. This does not save the note.",
+        inputSchema: z.toJSONSchema(draftChanges),
+        execute: async (input) => {
+          const changes = draftChanges.parse(input);
+          if (changes.title !== undefined) setTitle(changes.title);
+          if (changes.content !== undefined) setContent(changes.content);
+          return { success: true };
+        },
+      },
+      { signal: controller.signal },
+    );
+
+    // Remove the action when leaving the form or starting to save.
+    return () => controller.abort();
+  }, [isSaving]);
 
   async function askForTitle() {
     setIsAsking(true);
