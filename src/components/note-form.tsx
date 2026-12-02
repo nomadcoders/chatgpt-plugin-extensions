@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router";
-import { useModelContext } from "skybridge/web";
+import { useModelContext, useSendFollowUpMessage } from "skybridge/web";
 import { useCallTool } from "@/helpers.js";
 import { Input } from "@/components/ui/input.js";
 import { Textarea } from "@/components/ui/textarea.js";
@@ -16,6 +16,8 @@ export default function NoteForm({ note }: { note?: Note }) {
   const navigate = useNavigate();
   const isSaving = isCreating || isUpdating;
   const { supported, update } = useModelContext();
+  const sendMessage = useSendFollowUpMessage();
+  const [isAsking, setIsAsking] = useState(false);
 
   // Share the unsaved draft with ChatGPT every time it changes.
   useEffect(() => {
@@ -34,6 +36,21 @@ export default function NoteForm({ note }: { note?: Note }) {
       update({ structuredContent: {}, content: [] });
     };
   }, [supported, update]);
+
+  async function askForTitle() {
+    setIsAsking(true);
+    try {
+      // Make sure ChatGPT has the latest draft before it answers.
+      await update({
+        structuredContent: {
+          draft: { noteId: note?.id ?? null, title, content, status: "unsaved" },
+        },
+      });
+      await sendMessage("Give this draft a concise title.");
+    } finally {
+      setIsAsking(false);
+    }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,6 +75,14 @@ export default function NoteForm({ note }: { note?: Note }) {
             autoFocus
             className="bg-card"
           />
+          <button
+            type="button"
+            onClick={askForTitle}
+            disabled={!content.trim() || !supported || isAsking}
+            className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isAsking ? "Sending…" : "Ask ChatGPT for a title"}
+          </button>
         </div>
         <div className="space-y-2">
           <label htmlFor="note-content" className="text-sm font-medium">Content</label>
