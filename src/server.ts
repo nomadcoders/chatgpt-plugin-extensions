@@ -57,8 +57,33 @@ function createNote(title: string, content: string) {
 export const app = new Skybridge({
   name: "my-notes-gpt",
   version: "0.0.1",
-  handler: (server) =>
-    server
+  handler: (server) => {
+    server.registerMentions({
+      name: "search_note_mentions",
+      description: "Search saved notes to mention in the composer.",
+      handler: async ({ query }) => {
+        console.log(query);
+        return {
+          items: [...notes.values()]
+            .filter((note) =>
+              note.title.toLowerCase().includes(query.trim().toLowerCase()),
+            )
+            .map((note) => ({
+              type: "resource_link",
+              uri: `notes:///${encodeURIComponent(note.id)}`,
+              name: note.title,
+              mimeType: "application/json",
+            })),
+        };
+      },
+    });
+
+    // Tell ChatGPT which tool searches mentions.
+    server.server.registerCapabilities({
+      extensions: { "openai/mentions": { searchTool: "search_note_mentions" } },
+    });
+
+    return server
       .registerTool(
         {
           name: "browse_notes",
@@ -170,11 +195,6 @@ export const app = new Skybridge({
             destructiveHint: false,
             openWorldHint: false,
           },
-          view: {
-            component: "read-note",
-            description:
-              "Displays the note's title and full content. Do not repeat the note in your response.",
-          },
         },
         async ({ id }) => {
           const note = notes.get(id)!;
@@ -249,7 +269,8 @@ export const app = new Skybridge({
             structuredContent: { deletedId: id },
           };
         },
-      ),
+      );
+  },
 });
 
 export type AppType = typeof app;
