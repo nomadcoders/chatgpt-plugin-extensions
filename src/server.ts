@@ -58,6 +58,9 @@ function createNote(title: string, content: string) {
 const pluginPath =
   "plugins/plugin_asdk_app_6b0eadee5438819194df3a4faeea0788/app/browse_notes";
 
+// Shared in this process and reset on restart, like the notes.
+let preferences = { defaultTitle: "Untitled note", defaultContent: "" };
+
 function noteLinks(id: string) {
   const path = encodeURIComponent(`/notes/${encodeURIComponent(id)}`);
   return `[Open on web](https://chatgpt.com/${pluginPath}?path=${path})`;
@@ -67,6 +70,27 @@ export const app = new Skybridge({
   name: "my-notes-gpt",
   version: "0.0.1",
   handler: (server) => {
+    server.registerSettings({
+      fields: {
+        defaultTitle: {
+          title: "Default note title",
+          description: "Prefills the title in the native create-note form.",
+          schema: z.string().trim().min(1).max(120),
+        },
+        defaultContent: {
+          title: "Default note content",
+          description: "Prefills the content in the native create-note form.",
+          schema: z.string().max(2000),
+        },
+      },
+      read: () => preferences,
+      // Only the changed fields arrive, so merge them into the rest.
+      update: (changes) => {
+        preferences = { ...preferences, ...changes };
+        return preferences;
+      },
+    });
+
     server.registerMentions({
       name: "search_note_mentions",
       description: "Search saved notes to mention in the composer.",
@@ -169,8 +193,18 @@ export const app = new Skybridge({
             requestedSchema: {
               type: "object",
               properties: {
-                title: { type: "string", title: "Title", minLength: 1, maxLength: 120 },
-                content: { type: "string", title: "Content" },
+                title: {
+                  type: "string",
+                  title: "Title",
+                  minLength: 1,
+                  maxLength: 120,
+                  default: preferences.defaultTitle,
+                },
+                content: {
+                  type: "string",
+                  title: "Content",
+                  default: preferences.defaultContent,
+                },
               },
               required: ["title", "content"],
             },
