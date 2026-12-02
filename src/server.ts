@@ -1,4 +1,4 @@
-import { Skybridge } from "skybridge/server";
+import { ResourceTemplate, Skybridge } from "skybridge/server";
 import { z } from "zod";
 
 type Note = {
@@ -54,6 +54,15 @@ function createNote(title: string, content: string) {
   return note;
 }
 
+// Deep link format from the OpenAI extensions spec (web).
+const pluginPath =
+  "plugins/plugin_asdk_app_6b0eadee5438819194df3a4faeea0788/app/browse_notes";
+
+function noteLinks(id: string) {
+  const path = encodeURIComponent(`/notes/${encodeURIComponent(id)}`);
+  return `[Open on web](https://chatgpt.com/${pluginPath}?path=${path})`;
+}
+
 export const app = new Skybridge({
   name: "my-notes-gpt",
   version: "0.0.1",
@@ -70,13 +79,24 @@ export const app = new Skybridge({
             )
             .map((note) => ({
               type: "resource_link",
-              uri: `notes:///${encodeURIComponent(note.id)}`,
+              uri: `notes://${note.id}`,
               name: note.title,
-              mimeType: "application/json",
             })),
         };
       },
     });
+
+    // Serve mentioned notes so the host can read them.
+    server.registerResource(
+      "note",
+      new ResourceTemplate("notes://{id}", { list: undefined }),
+      { mimeType: "application/json" },
+      async (uri, { id }) => ({
+        contents: [
+          { uri: uri.href, text: JSON.stringify(notes.get(String(id))) },
+        ],
+      }),
+    );
 
     // Tell ChatGPT which tool searches mentions.
     server.server.registerCapabilities({
@@ -94,7 +114,8 @@ export const app = new Skybridge({
               mimeType: "image/svg+xml",
             },
           ],
-          description: "Open the NotesGPT notebook to browse notes.",
+          description:
+            "Open the NotesGPT notebook to browse notes. The result includes an Open on web link for each note. When the user asks for links, give these exact links; never make up links.",
           inputSchema: {},
           annotations: {
             readOnlyHint: true,
@@ -115,7 +136,15 @@ export const app = new Skybridge({
           }));
           return {
             content: [
-              { type: "text", text: `Found ${summaries.length} notes.` },
+              {
+                type: "text",
+                text: [
+                  `Found ${summaries.length} notes.`,
+                  ...summaries.map(
+                    (note) => `- ${note.title}: ${noteLinks(note.id)}`,
+                  ),
+                ].join("\n"),
+              },
             ],
             structuredContent: { notes: summaries },
           };
@@ -125,7 +154,7 @@ export const app = new Skybridge({
         {
           name: "create_note",
           description:
-            "Create a note with a title and content. Returns the created note and its ID.",
+            "Create a note with a title and content. Returns the created note and its ID. The result includes an Open on web link for each note. When the user asks for links, give these exact links; never make up links.",
           inputSchema: {
             title: z
               .string()
@@ -145,7 +174,12 @@ export const app = new Skybridge({
         async ({ title, content }) => {
           const note = createNote(title, content);
           return {
-            content: [{ type: "text", text: `Created note "${note.title}".` }],
+            content: [
+              {
+                type: "text",
+                text: `Created note "${note.title}". ${noteLinks(note.id)}`,
+              },
+            ],
             structuredContent: { note },
           };
         },
@@ -154,17 +188,12 @@ export const app = new Skybridge({
         {
           name: "list_notes",
           description:
-            "List all notes with their IDs and titles. Use read_note to get a note's content.",
+            "List all notes with their IDs and titles. Use read_note to get a note's content. The result includes an Open on web link for each note. When the user asks for links, give these exact links; never make up links.",
           inputSchema: {},
           annotations: {
             readOnlyHint: true,
             destructiveHint: false,
             openWorldHint: false,
-          },
-          view: {
-            component: "list-notes",
-            description:
-              "Displays all note titles. Do not repeat the list in your response.",
           },
         },
         async () => {
@@ -174,7 +203,15 @@ export const app = new Skybridge({
           }));
           return {
             content: [
-              { type: "text", text: `Found ${summaries.length} notes.` },
+              {
+                type: "text",
+                text: [
+                  `Found ${summaries.length} notes.`,
+                  ...summaries.map(
+                    (note) => `- ${note.title}: ${noteLinks(note.id)}`,
+                  ),
+                ].join("\n"),
+              },
             ],
             structuredContent: { notes: summaries },
           };
@@ -183,7 +220,8 @@ export const app = new Skybridge({
       .registerTool(
         {
           name: "read_note",
-          description: "Read a note's full content using its ID.",
+          description:
+            "Read a note's full content using its ID. The result includes an Open on web link for each note. When the user asks for links, give these exact links; never make up links.",
           inputSchema: {
             id: z
               .string()
@@ -199,7 +237,12 @@ export const app = new Skybridge({
         async ({ id }) => {
           const note = notes.get(id)!;
           return {
-            content: [{ type: "text", text: `Read note "${note.title}".` }],
+            content: [
+              {
+                type: "text",
+                text: `Read note "${note.title}". ${noteLinks(note.id)}`,
+              },
+            ],
             structuredContent: { note },
           };
         },
@@ -208,7 +251,7 @@ export const app = new Skybridge({
         {
           name: "update_note",
           description:
-            "Update a note by ID. Supplied fields replace existing values; omitted fields stay unchanged. Read the note first when appending or editing existing content.",
+            "Update a note by ID. The result includes an Open on web link for each note. When the user asks for links, give these exact links; never make up links. Supplied fields replace existing values; omitted fields stay unchanged. Read the note first when appending or editing existing content.",
           inputSchema: {
             id: z
               .string()
@@ -240,7 +283,12 @@ export const app = new Skybridge({
           };
           notes.set(id, note);
           return {
-            content: [{ type: "text", text: `Updated note "${note.title}".` }],
+            content: [
+              {
+                type: "text",
+                text: `Updated note "${note.title}". ${noteLinks(note.id)}`,
+              },
+            ],
             structuredContent: { note },
           };
         },
